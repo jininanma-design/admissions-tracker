@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Admissions Lead Tracker</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Segoe UI', sans-serif; background: #f0f4f8; min-height: 100vh; }
+
+    #setupScreen {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #1e3a5f 0%, #0f2440 100%);
+      display: flex; align-items: center; justify-content: center; padding: 20px;
+    }
+    .setup-card {
+      background: white; border-radius: 20px; padding: 32px 24px;
+      max-width: 420px; width: 100%;
+      box-shadow: 0 30px 60px rgba(0,0,0,0.4);
+    }
+    .setup-card .emoji { font-size: 40px; margin-bottom: 10px; display:block; text-align:center; }
+    .setup-card h1 { font-size: 20px; color: #0f2440; margin-bottom: 4px; text-align:center; }
+    .setup-card .sub { color: #64748b; font-size: 13px; margin-bottom: 20px; text-align:center; line-height:1.5; }
+    .step-box { background: #f8fafc; border-radius: 12px; padding: 14px; margin-bottom: 12px; border-left: 4px solid #1e3a5f; }
+    .step-box .step-num { font-size: 11px; font-weight: 700; color: #1e3a5f; text-transform: uppercase; letter-spacing: 0.05em; }
+    .step-box .step-text { font-size: 13px; color: #374151; margin-top: 4px; line-height: 1.6; }
+    .step-box a { color: #1d4ed8; font-weight: 600; }
+    .step-box code { background: #e2e8f0; padding: 1px 5px; border-radius: 4px; font-size: 12px; }
+    .input-label { font-size: 12px; font-weight: 700; color: #374151; margin-bottom: 5px; display:block; text-transform: uppercase; letter-spacing: 0.04em; }
+    .setup-input {
+      width: 100%; padding: 11px 14px; border-radius: 10px;
+      border: 2px solid #e2e8f0; font-size: 13px; outline: none;
+      margin-bottom: 12px; transition: border-color 0.2s; font-family: monospace;
+    }
+    .setup-input:focus { border-color: #1e3a5f; }
+    .setup-btn {
+      width: 100%; padding: 14px; background: #1e3a5f; color: white;
+      border: none; border-radius: 12px; font-size: 16px; font-weight: 700;
+      cursor: pointer; margin-top: 4px;
+    }
+    .setup-btn:disabled { opacity: 0.6; }
+    .error-msg { color: #dc2626; font-size: 13px; text-align: center; margin-top: 10px; display:none; line-height:1.5; }
+
+    #loginScreen {
+      min-height: 100vh;
+      background: linear-gradient(135deg, #1e3a5f 0%, #0f2440 100%);
+      display: none; align-items: center; justify-content: center;
+    }
+    .login-card {
+      background: white; border-radius: 20px; padding: 40px 32px;
+      max-width: 380px; width: 90%; text-align: center;
+      box-shadow: 0 30px 60px rgba(0,0,0,0.4);
+    }
+    .login-card .emoji { font-size: 48px; margin-bottom: 10px; display:block; }
+    .login-card h1 { font-size: 22px; color: #0f2440; margin-bottom: 6px; }
+    .login-card p { color: #64748b; font-size: 14px; margin-bottom: 24px; }
+    .counselor-btns { display: flex; flex-direction: column; gap: 10px; }
+    .counselor-btn {
+      padding: 14px; border: 2px solid #e2e8f0; border-radius: 12px;
+      background: white; font-size: 16px; font-weight: 600; color: #1e3a5f;
+      cursor: pointer;
+    }
+    .counselor-btn:active { background: #1e3a5f; color: white; }
+
+    #loadingScreen {
+      min-height: 100vh; display: none; align-items: center; justify-content: center;
+      flex-direction: column; gap: 14px;
+      background: linear-gradient(135deg, #1e3a5f, #0f2440); color: white; font-size: 16px;
+    }
+    .spinner {
+      width: 36px; height: 36px; border: 4px solid rgba(255,255,255,0.3);
+      border-top-color: white; border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    #app { display: none; }
+
+    .header {
+      background: linear-gradient(135deg, #1e3a5f, #0f2440);
+      padding: 16px; color: white;
+      position: sticky; top: 0; z-index: 100;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.3);
+    }
+    .header-row { display: flex; justify-content: space-between; align-items: center; }
+    .header h1 { font-size: 18px; font-weight: 700; }
+    .header p { font-size: 12px; opacity: 0.7; margin-top: 3px; }
+    .header-btns { display: flex; gap: 8px; }
+    .header-btn {
+      background: rgba(255,255,255,0.15); color: white;
+      border: 1px solid rgba(255,255,255,0.3);
+      border-radius: 8px; padding: 8px 12px; font-size: 14px; cursor: pointer;
+    }
+
+    .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 12px; }
+    .stat-card {
+      background: white; border-radius: 12px; padding: 12px 8px;
+      text-align: center; box-shadow: 0 2px 6px rgba(0,0,0,0.07);
+      border-top: 3px solid #ccc;
+    }
+    .stat-icon { font-size: 18px; }
+    .stat-num { font-size: 22px; font-weight: 700; }
+    .stat-lbl { font-size: 10px; color: #64748b; font-weight: 500; }
+
+    .filter-wrap {
+      padding: 0 12px 10px;
+      display: flex; gap: 6px; overflow-x: auto; -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+    }
+    .filter-wrap::-webkit-scrollbar { display: none; }
+    .filter-btn {
+      padding: 7px 14px; border-radius: 20px; font-size: 12px; font-weight: 600;
+      border: 2px solid transparent; white-space: nowrap; cursor: pointer;
+      background: white; color: #475569; box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+    }
+    .filter-btn.active { background: #1e3a5f; color: white; border-color: #1e3a5f; }
+
+    .leads-list { padding: 0 12px 80px; display: flex; flex-direction: column; gap: 10px; }
+    .lead-card { background: white; border-radius: 14px; box-shadow: 0 2px 8px rgba(0,0,0,0.07); overflow: hidden; }
+    .lead-card-header { display: flex; justify-content: space-between; align-items: flex-start; padding: 12px 14px 8px; }
+    .lead-num { font-size: 12px; color: #94a3b8; font-weight: 600; }
+    .lead-phone { font-size: 16px; font-weight: 700; color: #1e3a5f; }
+    .lead-meta { font-size: 10px; color: #94a3b8; text-align: right; line-height: 1.6; }
+    .lead-meta strong { color: #1d4ed8; font-size: 11px; }
+    .lead-card-body { padding: 0 14px 14px; display: flex; flex-direction: column; gap: 8px; }
+
+    select {
+      width: 100%; padding: 10px 32px 10px 12px; border-radius: 10px;
+      font-size: 14px; font-weight: 500; cursor: pointer; outline: none;
+      border: 1.5px solid #e2e8f0; appearance: none; font-family: inherit;
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath fill='%2394a3b8' d='M6 8L1 3h10z'/%3E%3C/svg%3E");
+      background-repeat: no-repeat; background-position: right 12px center;
+    }
+    .counselor-select { background-color: #f0f9ff; color: #1d4ed8; border-color: #bae6fd; }
+    .counselor-select.empty { background-color: #f8fafc; color: #94a3b8; border-color: #e2e8f0; }
+    .note-btn {
+      width: 100%; padding: 10px 12px; border-radius: 10px;
+      background: #f8fafc; border: 1.5px dashed #cbd5e1; color: #64748b;
+      text-align: left; font-family: inherit; font-size: 14px; cursor: pointer;
+    }
+    .note-btn.has-note { color: #374151; border-style: solid; border-color: #e2e8f0; background: #fafafa; }
+    .note-edit { display: flex; gap: 6px; }
+    .note-input { flex: 1; padding: 10px 12px; border-radius: 10px; border: 1.5px solid #93c5fd; font-size: 14px; outline: none; font-family: inherit; }
+    .note-save { background: #1e3a5f; color: white; border: none; border-radius: 10px; padding: 10px 14px; font-size: 14px; cursor: pointer; }
+    .note-cancel { background: #f1f5f9; color: #64748b; border: none; border-radius: 10px; padding: 10px 12px; font-size: 14px; cursor: pointer; }
+
+    #syncToast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      background: #0f2440; color: white; padding: 10px 20px; border-radius: 30px;
+      font-size: 13px; opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 999; white-space: nowrap;
+    }
+    #syncToast.show { opacity: 1; }
+    #syncToast.err { background: #dc2626; }
+  </style>
+</head>
+<body>
+
+<!-- SETUP (admin only, one time) -->
+<div id="setupScreen">
+  <div class="setup-card">
+    <span class="emoji">⚙️</span>
+    <h1>One-Time Setup</h1>
+    <p class="sub">Only you need to do this once — takes 2 minutes.<br/>Your team just opens the link after!</p>
+
+    <div class="step-box">
+      <div class="step-num">Step 1</div>
+      <div class="step-text">Go to <a href="https://jsonbin.io" target="_blank">jsonbin.io</a> → Click <strong>Sign Up Free</strong> → Verify your email and log in</div>
+    </div>
+    <div class="step-box">
+      <div class="step-num">Step 2</div>
+      <div class="step-text">After logging in → Click <strong>"API Keys"</strong> in the top menu → Copy the key shown (it starts with <code>$2b$</code>)</div>
+    </div>
+    <div class="step-box">
+      <div class="step-num">Step 3</div>
+      <div class="step-text">Paste the key below and tap <strong>Connect</strong>. Everything sets up automatically!</div>
+    </div>
+
+    <label class="input-label">Paste your API Key here</label>
+    <input type="text" id="apiKeyInput" class="setup-input" placeholder="$2b$10$xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx" />
+    <button class="setup-btn" id="setupBtn" onclick="doSetup()">🔗 Connect & Start Tracker</button>
+    <div class="error-msg" id="setupError"></div>
+  </div>
+</div>
+
+<!-- LOGIN -->
+<div id="loginScreen">
+  <div class="login-card">
+    <span class="emoji">🎓</span>
+    <h1>Admissions Tracker</h1>
+    <p>Tap your name to begin</p>
+    <div class="counselor-btns">
+      <button class="counselor-btn" onclick="login('Akhil')">👤 Akhil</button>
+      <button class="counselor-btn" onclick="login('Sajan')">👤 Sajan</button>
+      <button class="counselor-btn" onclick="login('Melvin')">👤 Melvin</button>
+      <button class="counselor-btn" onclick="login('Raseela')">👤 Raseela</button>
+    </div>
+  </div>
+</div>
+
+<!-- LOADING -->
+<div id="loadingScreen">
+  <div class="spinner"></div>
+  <div>Loading leads...</div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div class="header">
+    <div class="header-row">
+      <div>
+        <h1>🎓 Lead Tracker</h1>
+        <p id="headerSub">...</p>
+      </div>
+      <div class="header-btns">
+        <button class="header-btn" onclick="fetchLeads()">↻ Sync</button>
+        <button class="header-btn" onclick="logout()">Logout</button>
+      </div>
+    </div>
+  </div>
+  <div class="stats" id="statsGrid"></div>
+  <div class="filter-wrap" id="filterWrap"></div>
+  <div class="leads-list" id="leadsList"></div>
+</div>
+
+<div id="syncToast"></div>
+
+<script>
+const PHONES = [
+  "+91 99464 13317","+91 82814 60036","079070 71449","093889 57744",
+  "094004 96558","090205 01980","089218 96887","095260 35419",
+  "098198 80680","090742 19754","070125 78717","089439 11572",
+  "081520 56390","073561 28705","098478 51347","+91 83048 56384",
+  "062827 33659","095447 29724","099956 00611","097466 99716",
+  "097479 24672","095399 11383","095676 60565","096333 00700",
+  "095674 02687","094972 82604","079074 67949","089211 15375",
+  "095440 07465","077364 57655","099950 91027","079940 42176",
+  "095265 65678","079949 54977","075105 56919","079026 06957",
+  "070129 23266"
+];
+const STATUSES = [
+  {v:"",l:"— Not Called —",c:"#94a3b8",bg:"#f1f5f9"},
+  {v:"interested",l:"✅ Interested",c:"#16a34a",bg:"#dcfce7"},
+  {v:"not_interested",l:"❌ Not Interested",c:"#dc2626",bg:"#fee2e2"},
+  {v:"course_details",l:"📚 Wants Details",c:"#d97706",bg:"#fef3c7"},
+  {v:"confirmed",l:"🎉 Confirmed",c:"#7c3aed",bg:"#ede9fe"},
+  {v:"no_answer",l:"📵 No Answer",c:"#64748b",bg:"#e2e8f0"},
+];
+const COUNSELORS = ["Akhil","Sajan","Melvin","Raseela"];
+
+let myName="", leads=[], activeFilter="all", editingNote=null, isSaving=false, timer=null;
+
+const $ = id => document.getElementById(id);
+const apiKey = () => localStorage.getItem("lt_key")||"";
+const binId  = () => localStorage.getItem("lt_bin")||"";
+
+function defaultLeads(){
+  return PHONES.map((phone,i)=>({id:i,phone,status:"",counselor:"",notes:"",updatedAt:null}));
+}
+
+// ── Setup ──
+async function doSetup(){
+  const key = $("apiKeyInput").value.trim();
+  if(!key){showSetupErr("Please paste your API key first.");return;}
+  const btn=$("setupBtn"); btn.textContent="⏳ Creating..."; btn.disabled=true;
+  try{
+    const res=await fetch("https://api.jsonbin.io/v3/b",{
+      method:"POST",
+      headers:{"Content-Type":"application/json","X-Master-Key":key,"X-Bin-Name":"admissions-leads"},
+      body:JSON.stringify({leads:defaultLeads()})
+    });
+    if(!res.ok) throw new Error("API key not accepted (status "+res.status+")");
+    const d=await res.json();
+    localStorage.setItem("lt_key",key);
+    localStorage.setItem("lt_bin",d.metadata.id);
+    $("setupScreen").style.display="none";
+    $("loginScreen").style.display="flex";
+  }catch(e){
+    showSetupErr("❌ "+e.message+". Please check your key and try again.");
+    btn.textContent="🔗 Connect & Start Tracker"; btn.disabled=false;
+  }
+}
+function showSetupErr(m){const el=$("setupError");el.textContent=m;el.style.display="block";}
+
+// ── Auth ──
+function login(name){
+  myName=name; $("loginScreen").style.display="none"; $("loadingScreen").style.display="flex";
+  $("headerSub").textContent="Logged in as: "+name;
+  fetchLeads();
+  timer=setInterval(fetchLeads,15000);
+}
+function logout(){
+  myName=""; clearInterval(timer);
+  $("app").style.display="none";
+  $("loginScreen").style.display="flex";
+}
+
+// ── API ──
+async function fetchLeads(){
+  try{
+    const res=await fetch(`https://api.jsonbin.io/v3/b/${binId()}/latest`,{headers:{"X-Master-Key":apiKey()}});
+    const d=await res.json();
+    leads=d.record.leads||defaultLeads();
+  }catch(e){leads=leads.length?leads:defaultLeads();}
+  $("loadingScreen").style.display="none";
+  $("app").style.display="block";
+  renderAll();
+}
+
+async function saveLeads(){
+  if(isSaving)return; isSaving=true;
+  try{
+    await fetch(`https://api.jsonbin.io/v3/b/${binId()}`,{
+      method:"PUT",
+      headers:{"Content-Type":"application/json","X-Master-Key":apiKey()},
+      body:JSON.stringify({leads})
+    });
+    toast("✅ Saved!",false);
+  }catch(e){toast("❌ Save failed — check internet",true);}
+  isSaving=false;
+}
+
+function updateLead(id,field,value){
+  const l=leads.find(x=>x.id===id); if(!l)return;
+  l[field]=value; l.updatedAt=new Date().toISOString();
+  if(field==="status") l.counselor=myName;
+  saveLeads(); renderAll();
+}
+function saveNote(id,note){
+  const l=leads.find(x=>x.id===id); if(!l)return;
+  l.notes=note; l.updatedAt=new Date().toISOString();
+  editingNote=null; saveLeads(); renderAll();
+}
+
+// ── Toast ──
+function toast(msg,err){
+  const t=$("syncToast"); t.textContent=msg; t.className=err?"err show":"show";
+  setTimeout(()=>t.className="",2500);
+}
+
+// ── Render ──
+function renderStats(){
+  const s=[
+    {l:"Total",v:leads.length,c:"#1e3a5f",i:"👥"},
+    {l:"Called",v:leads.filter(x=>x.status).length,c:"#0369a1",i:"📞"},
+    {l:"Interested",v:leads.filter(x=>x.status==="interested").length,c:"#16a34a",i:"✅"},
+    {l:"Confirmed",v:leads.filter(x=>x.status==="confirmed").length,c:"#7c3aed",i:"🎉"},
+    {l:"Not Intrd.",v:leads.filter(x=>x.status==="not_interested").length,c:"#dc2626",i:"❌"},
+    {l:"Wants Info",v:leads.filter(x=>x.status==="course_details").length,c:"#d97706",i:"📚"},
+  ];
+  $("statsGrid").innerHTML=s.map(x=>`<div class="stat-card" style="border-top-color:${x.c}">
+    <div class="stat-icon">${x.i}</div><div class="stat-num" style="color:${x.c}">${x.v}</div>
+    <div class="stat-lbl">${x.l}</div></div>`).join("");
+}
+
+function renderFilters(){
+  const f=[{v:"all",l:"All"},{v:"not_called",l:"Not Called"},...STATUSES.slice(1).map(s=>({v:s.v,l:s.l}))];
+  $("filterWrap").innerHTML=f.map(x=>`<button class="filter-btn${activeFilter===x.v?" active":""}" onclick="setFilter('${x.v}')">${x.l}</button>`).join("");
+}
+function setFilter(v){activeFilter=v;renderAll();}
+
+function renderLeads(){
+  const filtered=leads.filter(l=>{
+    if(activeFilter==="all") return true;
+    if(activeFilter==="not_called") return !l.status;
+    return l.status===activeFilter;
+  });
+  $("leadsList").innerHTML=filtered.map((l,i)=>{
+    const sm=STATUSES.find(s=>s.v===l.status)||STATUSES[0];
+    const dt=l.updatedAt?new Date(l.updatedAt).toLocaleString("en-IN",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}):"—";
+    const note=editingNote===l.id
+      ?`<div class="note-edit"><input class="note-input" id="ni_${l.id}" value="${(l.notes||"").replace(/"/g,"&quot;")}" placeholder="Add note..."/>
+         <button class="note-save" onclick="saveNote(${l.id},document.getElementById('ni_${l.id}').value)">✓</button>
+         <button class="note-cancel" onclick="cancelNote()">✕</button></div>`
+      :`<button class="note-btn${l.notes?" has-note":""}" onclick="startNote(${l.id})">${l.notes||"+ Add note"}</button>`;
+    return`<div class="lead-card">
+      <div class="lead-card-header">
+        <div><div class="lead-num">#${i+1}</div><div class="lead-phone">📱 ${l.phone}</div></div>
+        <div class="lead-meta">${l.counselor?`<strong>${l.counselor}</strong><br/>`:""}${dt}</div>
+      </div>
+      <div class="lead-card-body">
+        <select onchange="updateLead(${l.id},'status',this.value)" style="background:${sm.bg};color:${sm.c};border-color:${sm.c}44">
+          ${STATUSES.map(o=>`<option value="${o.v}"${l.status===o.v?" selected":""}>${o.l}</option>`).join("")}
+        </select>
+        <select class="counselor-select${l.counselor?"":" empty"}" onchange="updateLead(${l.id},'counselor',this.value)">
+          <option value="">— Assign Counselor —</option>
+          ${COUNSELORS.map(c=>`<option value="${c}"${l.counselor===c?" selected":""}>${c}</option>`).join("")}
+        </select>
+        ${note}
+      </div></div>`;
+  }).join("");
+  if(editingNote!==null){const inp=document.getElementById("ni_"+editingNote);if(inp){inp.focus();inp.setSelectionRange(inp.value.length,inp.value.length);}}
+}
+
+function startNote(id){editingNote=id;renderLeads();}
+function cancelNote(){editingNote=null;renderLeads();}
+function renderAll(){renderStats();renderFilters();renderLeads();}
+
+// ── Init ──
+window.onload=()=>{
+  if(apiKey()&&binId()){
+    $("setupScreen").style.display="none";
+    $("loginScreen").style.display="flex";
+  }
+};
+</script>
+</body>
+</html>
